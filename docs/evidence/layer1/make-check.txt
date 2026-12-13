@@ -99,6 +99,8 @@ tests/fixed.tftest.hcl... pass
 
 Success! 2 passed, 0 failed.
 guards: prevent_destroy and disable_api_termination present once, on the protected block
+scripts/preflight-coverage.sh
+preflight coverage: all 19 resource/data types declared
 checkov -d . --framework terraform --quiet --compact
 terraform scan results:
 

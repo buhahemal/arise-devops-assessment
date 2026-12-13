@@ -1,0 +1,22 @@
+# resource_or_data_type<TAB>comma-separated IAM actions Terraform needs to create, read (refresh) and destroy it
+# Single source of truth: scripts/preflight.sh uses it, scripts/preflight-coverage.sh keeps it complete.
+aws_key_pair	ec2:ImportKeyPair,ec2:DescribeKeyPairs,ec2:DeleteKeyPair,ec2:CreateTags,ec2:DeleteTags,ec2:DescribeTags
+aws_instance	ec2:RunInstances,ec2:TerminateInstances,ec2:DescribeInstances,ec2:DescribeInstanceAttribute,ec2:ModifyInstanceAttribute,ec2:DescribeInstanceTypes,ec2:DescribeInstanceCreditSpecifications,ec2:DescribeVolumes,ec2:DescribeImages,ec2:DescribeVpcs,ec2:DescribeSubnets,ec2:DescribeSecurityGroups,ec2:DescribeNetworkInterfaces,ec2:DescribeAccountAttributes,ec2:CreateTags,ec2:MonitorInstances,ec2:UnmonitorInstances,ec2:StopInstances,ec2:StartInstances
+aws_ssm_parameter	ssm:GetParameter
+aws_s3_bucket	s3:CreateBucket,s3:DeleteBucket,s3:ListBucket,s3:GetBucketLocation,s3:GetBucketTagging,s3:PutBucketTagging,s3:GetBucketAcl,s3:GetBucketCORS,s3:GetBucketWebsite,s3:GetBucketLogging,s3:GetAccelerateConfiguration,s3:GetBucketRequestPayment,s3:GetLifecycleConfiguration,s3:GetReplicationConfiguration,s3:GetBucketObjectLockConfiguration,s3:GetBucketOwnershipControls,s3:ListAllMyBuckets
+aws_s3_bucket_versioning	s3:PutBucketVersioning,s3:GetBucketVersioning
+aws_s3_bucket_server_side_encryption_configuration	s3:PutEncryptionConfiguration,s3:GetEncryptionConfiguration
+aws_s3_bucket_public_access_block	s3:PutBucketPublicAccessBlock,s3:GetBucketPublicAccessBlock,s3:DeleteBucketPublicAccessBlock
+aws_s3_bucket_policy	s3:PutBucketPolicy,s3:GetBucketPolicy,s3:DeleteBucketPolicy
+aws_dynamodb_table	dynamodb:CreateTable,dynamodb:DescribeTable,dynamodb:DeleteTable,dynamodb:UpdateContinuousBackups,dynamodb:DescribeContinuousBackups,dynamodb:DescribeTimeToLive,dynamodb:ListTagsOfResource,dynamodb:TagResource
+backend_s3	s3:ListBucket,s3:GetObject,s3:PutObject,s3:DeleteObject,dynamodb:GetItem,dynamodb:PutItem,dynamodb:DeleteItem
+aws_iam_user	iam:CreateUser,iam:GetUser,iam:DeleteUser,iam:ListUserTags,iam:ListGroupsForUser,iam:ListAccessKeys,iam:ListUserPolicies,iam:ListAttachedUserPolicies,iam:ListMFADevices,iam:ListSSHPublicKeys,iam:ListServiceSpecificCredentials,iam:ListSigningCertificates,iam:DeleteLoginProfile
+aws_iam_user_login_profile	iam:CreateLoginProfile,iam:GetLoginProfile,iam:DeleteLoginProfile
+aws_iam_group	iam:CreateGroup,iam:GetGroup,iam:DeleteGroup,iam:ListGroupPolicies,iam:ListAttachedGroupPolicies
+aws_iam_group_membership	iam:AddUserToGroup,iam:RemoveUserFromGroup,iam:GetGroup
+aws_iam_group_policy	iam:PutGroupPolicy,iam:GetGroupPolicy,iam:DeleteGroupPolicy
+aws_iam_role	iam:CreateRole,iam:GetRole,iam:DeleteRole,iam:UpdateAssumeRolePolicy,iam:ListRolePolicies,iam:ListAttachedRolePolicies,iam:ListInstanceProfilesForRole,iam:ListRoleTags
+aws_iam_role_policy	iam:PutRolePolicy,iam:GetRolePolicy,iam:DeleteRolePolicy
+aws_iam_user_policy	iam:PutUserPolicy,iam:GetUserPolicy,iam:DeleteUserPolicy
+aws_iam_policy_document	
+terraform_data	
