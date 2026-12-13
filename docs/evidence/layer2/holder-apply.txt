@@ -1,0 +1,41 @@
+[33m╷[0m[0m
+[33m│[0m [0m[1m[33mWarning: [0m[0m[1mDeprecated Parameter[0m
+[33m│[0m [0m
+[33m│[0m [0m[0mThe parameter "dynamodb_table" is deprecated. Use parameter "use_lockfile"
+[33m│[0m [0minstead.
+[33m╵[0m[0m
+[0m[1mterraform_data.demo: Refreshing state... [id=4af9b82c-5382-8fcc-af9f-f4a4894dcc7a][0m
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  [33m~[0m update in-place[0m
+
+Terraform will perform the following actions:
+
+[1m  # terraform_data.demo[0m will be updated in-place
+[0m  [33m~[0m[0m resource "terraform_data" "demo" {
+        id     = "4af9b82c-5382-8fcc-af9f-f4a4894dcc7a"
+      [33m~[0m[0m input  = "first" [33m->[0m[0m "holder"
+      [33m~[0m[0m output = "first" -> (known after apply)
+    }
+
+[1mPlan:[0m [0m0 to add, 1 to change, 0 to destroy.
+
+Changes to Outputs:
+  [33m~[0m[0m note = "first" -> (known after apply)
+[0m[1m
+Do you want to perform these actions?[0m
+  Terraform will perform the actions described above.
+  Only 'yes' will be accepted to approve.
+
+  [1mEnter a value:[0m [0m
+
+Interrupt received.
+Please wait for Terraform to exit or data loss may occur.
+Gracefully shutting down...
+
+[31m╷[0m[0m
+[31m│[0m [0m[1m[31mError: [0m[0m[1merror asking for approval: context canceled[0m
+[31m│[0m [0m
+[31m│[0m [0m[0m
+[31m╵[0m[0m

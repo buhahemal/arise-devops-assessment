@@ -1,0 +1,37 @@
+--- lock item in DynamoDB while the first apply waits at its prompt:
+[
+    "arise-demo-tfstate/lock-demo/terraform.tfstate",
+    "arise-demo-tfstate/lock-demo/terraform.tfstate-md5"
+]
+--- second apply (-lock-timeout=0):
+╷
+│ Warning: Deprecated Parameter
+│ 
+│ The parameter "dynamodb_table" is deprecated. Use parameter "use_lockfile"
+│ instead.
+╵
+╷
+│ Error: Error acquiring the state lock
+│ 
+│ Error message: operation error DynamoDB: PutItem, https response error
+│ StatusCode: 400, RequestID: e55e8425-1df5-49cd-9e3c-7f0881eecd04,
+│ ConditionalCheckFailedException: The conditional request failed
+│ Lock Info:
+│   ID:        012802d8-cff3-13fb-282d-722445addcc2
+│   Path:      arise-demo-tfstate/lock-demo/terraform.tfstate
+│   Operation: OperationTypeApply
+│   Who:       hemalbuha@HemalBuhas-MacBook-Pro.local
+│   Version:   1.17.3
+│   Created:   2026-12-13 04:38:59.438166 +0000 UTC
+│   Info:      
+│ 
+│ 
+│ Terraform acquires a state lock to protect the state from being written
+│ by multiple users at the same time. Please resolve the issue above and try
+│ again. For most commands, you can disable locking with the "-lock=false"
+│ flag, but this is not recommended.
+╵
+--- lock released after the first apply ended (only the state checksum item remains, no lock item):
+[
+    "arise-demo-tfstate/lock-demo/terraform.tfstate-md5"
+]

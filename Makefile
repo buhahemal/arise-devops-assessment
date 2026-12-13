@@ -1,6 +1,6 @@
 # Offline checks (Layer 1). No AWS account needed.
 ROOTS := task1-ec2/modules/ec2-fleet task1-ec2 task2-backend/bootstrap \
-         task3-iam/account-a task3-iam/account-b task4-ci-policy task5-bugfix
+         task2-backend/lock-demo task3-iam/account-a task3-iam/account-b task4-ci-policy task5-bugfix
 
 .PHONY: check fmt validate test lint secrets
 check: fmt validate test lint secrets

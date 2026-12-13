@@ -8,6 +8,9 @@ Success! The configuration is valid.
 == validate task2-backend/bootstrap
 Success! The configuration is valid.
 
+== validate task2-backend/lock-demo
+Success! The configuration is valid.
+
 == validate task3-iam/account-a
 Success! The configuration is valid.
 

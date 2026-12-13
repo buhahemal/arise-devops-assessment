@@ -8,3 +8,5 @@ terraform.tfvars
 crash.log
 .superpowers/
 backend.hcl
+backend*.hcl
+!backend*.hcl.example
