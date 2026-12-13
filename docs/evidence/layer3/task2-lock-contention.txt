@@ -1,0 +1,27 @@
+## two applies at once against the real S3 backend + DynamoDB table
+--- lock records in DynamoDB while the first apply waits at its prompt:
+[
+    "arise-tfstate-<ACCOUNT-A>/task1/terraform.tfstate-md5",
+    "arise-tfstate-<ACCOUNT-A>/lock-demo/terraform.tfstate",
+    "arise-tfstate-<ACCOUNT-A>/lock-demo/terraform.tfstate-md5"
+]
+--- second apply (-lock-timeout=0):
+│ instead.
+│ Error: Error acquiring the state lock
+│ Error message: operation error DynamoDB: PutItem, https response error
+│ StatusCode: 400, RequestID:
+│ QDKJE7IN7CGJJU8LUGAQ3QME5NVV4KQNSO5AEMVJF66Q9ASUAAJG,
+│ ConditionalCheckFailedException: The conditional request failed
+│ Lock Info:
+│   ID:        b58d0675-bd27-95fa-f3a9-0c529747cd3e
+│   Path:      arise-tfstate-<ACCOUNT-A>/lock-demo/terraform.tfstate
+│   Operation: OperationTypeApply
+│   Who:       <redacted user@host>
+│   Version:   1.17.3
+│   Created:   2026-12-13 05:22:47.37349 +0000 UTC
+│   Info:      
+--- after the first apply ended (only the state checksum item should remain):
+[
+    "arise-tfstate-<ACCOUNT-A>/task1/terraform.tfstate-md5",
+    "arise-tfstate-<ACCOUNT-A>/lock-demo/terraform.tfstate-md5"
+]

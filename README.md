@@ -26,7 +26,8 @@ scripts/offline-plan.sh   # terraform plan for every root with dummy credentials
 | 1. Offline | `fmt`, `validate`, 39 `terraform test` cases with a mocked AWS provider, `plan` for all roots, checkov, secret scan | pass (checkov: 102 passed, 0 failed, 18 skipped with written reasons) | `docs/evidence/layer1/` |
 | 2. Floci emulator | Task 2: bootstrap apply, state stored in S3, DynamoDB lock contention (`scripts/layer2-floci.sh`) | pass | `docs/evidence/layer2/` |
 | 2. Floci emulator | Task 1 EC2 apply | **not run**: Floci launches EC2 as Docker containers and needs the Docker socket | n/a |
-| 3. Real AWS (two accounts) | cross-account chain, denied-access checks, `ci` policy, Task 1 apply and destroy protection | **not run yet** | `docs/evidence/layer3/` (empty) |
+| 3. Real AWS (Account A only) | Task 1 apply from the S3 backend (5 instances, verified volumes/tags/keys), `terraform destroy` and CLI terminate both refused on `db-01`, deliberate teardown; Task 2 bootstrap and real DynamoDB lock contention, then teardown | pass | `docs/evidence/layer3/` |
+| 3. Real AWS (two accounts) | Task 3 cross-account chain (engine → roleB → roleC), denied-access checks, Task 4 `ci` policy simulation | **not run yet** (needs Account B) | n/a |
 
 Not tested here: tflint (not installable via Homebrew on the machine used; `terraform validate` and checkov cover the gap). Account IDs in the code are the assignment's placeholders (`000000000000`, `111111111111`); real runs pass the real IDs through an uncommitted `terraform.tfvars`, and the Task 3 and Task 4 providers set `allowed_account_ids` so they refuse to run in the wrong account. For Task 1, Task 2 and Task 5 pass `allowed_account_ids` yourself on a real run.
 

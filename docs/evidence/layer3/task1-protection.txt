@@ -1,0 +1,55 @@
+## 1. terraform destroy (expect: refused because of prevent_destroy on db-01; nothing is deleted)
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  - destroy
+
+Terraform planned the following actions, but then encountered a problem:
+
+  # module.fleet.aws_instance.protected["db-01"] will be destroyed
+  - resource "aws_instance" "protected" {
+      - ami                                  = (sensitive value) -> null
+      - arn                                  = "arn:aws:ec2:ap-south-1:<ACCOUNT-A>:instance/i-0c5d1a929400f70b0" -> null
+      - associate_public_ip_address          = true -> null
+
+--- verdict lines from the destroy run:
+  # module.fleet.aws_instance.protected["db-01"] will be destroyed
+  # module.fleet.aws_instance.standard["app-01"] will be destroyed
+  # module.fleet.aws_instance.standard["cache-01"] will be destroyed
+  # module.fleet.aws_instance.standard["web-01"] will be destroyed
+  # module.fleet.aws_instance.standard["worker-01"] will be destroyed
+│ Error: Instance cannot be destroyed
+
+## 2. terminate db-01 directly with the AWS CLI (expect: OperationNotPermitted)
+
+An error occurred (OperationNotPermitted) when calling the TerminateInstances operation: The instance 'i-0c5d1a929400f70b0' may not be terminated. Modify its 'disableApiTermination' instance attribute and try again.
+
+## 3. resources still present after both attempts
+instances running: 5
+key pairs: 5
+
+## 4a. set db-01 protected=false only (expect: rejected by the module's own validation, at least one instance must stay protected)
+
+Planning failed. Terraform encountered an error while generating this plan.
+
+│ Error: Invalid value for variable
+│   on main.tf line 21, in module "fleet":
+│   21:   instances   = var.instances
+
+## 4b. move protection from db-01 to web-01 (expect: Terraform plans to destroy the protected db-01 and is blocked)
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+  - destroy
+
+Terraform planned the following actions, but then encountered a problem:
+--- verdict lines from the plan:
+  # module.fleet.aws_instance.protected["db-01"] will be destroyed
+  # module.fleet.aws_instance.protected["web-01"] will be created
+      + instance_lifecycle                   = (known after apply)
+  # module.fleet.aws_instance.standard["db-01"] will be created
+      + instance_lifecycle                   = (known after apply)
+  # module.fleet.aws_instance.standard["web-01"] will be destroyed
+│ Error: Instance cannot be destroyed
+│ lifecycle.prevent_destroy set, but the plan calls for this resource to be

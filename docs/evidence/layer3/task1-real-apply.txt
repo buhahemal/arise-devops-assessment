@@ -1,0 +1,34 @@
+## terraform output
+instance_ids = {
+  "app-01" = "i-0d903877cca474a38"
+  "cache-01" = "i-02124792cfab726e7"
+  "db-01" = "i-0c5d1a929400f70b0"
+  "web-01" = "i-0d80828cc6eacb500"
+  "worker-01" = "i-0a63a8415a460ce5f"
+}
+private_ips = {
+  "app-01" = "172.31.9.232"
+  "cache-01" = "172.31.3.247"
+  "db-01" = "172.31.14.147"
+  "web-01" = "172.31.2.220"
+  "worker-01" = "172.31.12.4"
+}
+╷
+│ Warning: Deprecated Parameter
+│ 
+│ The parameter "dynamodb_table" is deprecated. Use parameter "use_lockfile"
+│ instead.
+╵
+
+## what AWS actually built (name, type, volume type, size, iops, tags)
+app-01 | t3.small | key=dev-app-01 | env=dev owner=hemal | vol: gp2	30	100	True | ip=172.31.9.232
+cache-01 | r5.large | key=dev-cache-01 | env=dev owner=hemal | vol: io1	50	2000	True | ip=172.31.3.247
+db-01 | m5.large | key=dev-db-01 | env=dev owner=hemal | vol: io2	100	3000	True | ip=172.31.14.147
+web-01 | t3.micro | key=dev-web-01 | env=dev owner=hemal | vol: gp3	20	3000	True | ip=172.31.2.220
+worker-01 | c5.large | key=dev-worker-01 | env=dev owner=hemal | vol: standard	40	None	True | ip=172.31.12.4
+
+## state object in the S3 backend
+2026-12-13 10:50:06      32190 terraform.tfstate
+
+## db-01 termination protection
+True

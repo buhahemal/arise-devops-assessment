@@ -1,0 +1,15 @@
+## deliberate teardown: protection switched off in a temporary edit, then apply + destroy
+  # module.fleet.aws_instance.protected["db-01"] will be updated in-place
+      ~ disable_api_termination              = true -> false
+Apply complete! Resources: 0 added, 1 changed, 0 destroyed.
+module.fleet.aws_instance.standard["app-01"]: Destruction complete after 20s
+module.fleet.aws_instance.standard["worker-01"]: Destruction complete after 20s
+module.fleet.aws_instance.standard["web-01"]: Destruction complete after 30s
+module.fleet.aws_instance.protected["db-01"]: Destruction complete after 30s
+module.fleet.aws_instance.standard["cache-01"]: Destruction complete after 30s
+module.fleet.aws_key_pair.this["db-01"]: Destruction complete after 1s
+module.fleet.aws_key_pair.this["web-01"]: Destruction complete after 1s
+module.fleet.aws_key_pair.this["app-01"]: Destruction complete after 1s
+module.fleet.aws_key_pair.this["cache-01"]: Destruction complete after 1s
+module.fleet.aws_key_pair.this["worker-01"]: Destruction complete after 1s
+Destroy complete! Resources: 10 destroyed.
