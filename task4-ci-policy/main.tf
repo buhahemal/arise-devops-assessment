@@ -10,6 +10,7 @@ provider "aws" {
 # Inline policy on the ci user created in task3-iam/account-a.
 # The same JSON is committed, rendered with the placeholder values, in rendered/ci-policy.json.
 resource "aws_iam_user_policy" "ci" {
+  # checkov:skip=CKV_AWS_40:The assignment asks for a policy for the ci user itself; in production CI would use a role via OIDC.
   name = "ci-least-privilege"
   user = "ci"
   policy = jsonencode(jsondecode(templatefile("${path.module}/ci-policy.json.tftpl", {

@@ -1,0 +1,342 @@
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+Terraform will perform the following actions:
+
+  # aws_iam_group.group1 will be created
+  + resource "aws_iam_group" "group1" {
+      + arn       = (known after apply)
+      + id        = (known after apply)
+      + name      = "group1"
+      + path      = "/"
+      + unique_id = (known after apply)
+    }
+
+  # aws_iam_group.group2 will be created
+  + resource "aws_iam_group" "group2" {
+      + arn       = (known after apply)
+      + id        = (known after apply)
+      + name      = "group2"
+      + path      = "/"
+      + unique_id = (known after apply)
+    }
+
+  # aws_iam_group_membership.group1 will be created
+  + resource "aws_iam_group_membership" "group1" {
+      + group = "group1"
+      + id    = (known after apply)
+      + name  = "group1-members"
+      + users = [
+          + "ci",
+          + "engine",
+        ]
+    }
+
+  # aws_iam_group_membership.group2 will be created
+  + resource "aws_iam_group_membership" "group2" {
+      + group = "group2"
+      + id    = (known after apply)
+      + name  = "group2-members"
+      + users = [
+          + "alice",
+          + "bob",
+        ]
+    }
+
+  # aws_iam_group_policy.group1_assume_roleB will be created
+  + resource "aws_iam_group_policy" "group1_assume_roleB" {
+      + group       = "group1"
+      + id          = (known after apply)
+      + name        = "assume-roleB"
+      + name_prefix = (known after apply)
+      + policy      = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action   = "sts:AssumeRole"
+                      + Effect   = "Allow"
+                      + Resource = "arn:aws:iam::000000000000:role/roleB"
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+    }
+
+  # aws_iam_group_policy.group2_mfa will be created
+  + resource "aws_iam_group_policy" "group2_mfa" {
+      + group       = "group2"
+      + id          = (known after apply)
+      + name        = "deny-without-mfa"
+      + name_prefix = (known after apply)
+      + policy      = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Condition = {
+                          + BoolIfExists = {
+                              + "aws:MultiFactorAuthPresent" = "false"
+                            }
+                        }
+                      + Effect    = "Deny"
+                      + NotAction = [
+                          + "iam:ChangePassword",
+                          + "iam:GetUser",
+                          + "iam:CreateVirtualMFADevice",
+                          + "iam:EnableMFADevice",
+                          + "iam:ListMFADevices",
+                          + "iam:ListVirtualMFADevices",
+                          + "iam:ResyncMFADevice",
+                          + "sts:GetSessionToken",
+                        ]
+                      + Resource  = "*"
+                      + Sid       = "DenyAllExceptMfaSetupWithoutMfa"
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+    }
+
+  # aws_iam_group_policy.group2_self_service will be created
+  + resource "aws_iam_group_policy" "group2_self_service" {
+      + group       = "group2"
+      + id          = (known after apply)
+      + name        = "self-service-and-assume-roleA"
+      + name_prefix = (known after apply)
+      + policy      = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action   = [
+                          + "iam:ChangePassword",
+                          + "iam:GetUser",
+                          + "iam:CreateAccessKey",
+                          + "iam:DeleteAccessKey",
+                          + "iam:ListAccessKeys",
+                          + "iam:UpdateAccessKey",
+                          + "iam:CreateVirtualMFADevice",
+                          + "iam:EnableMFADevice",
+                          + "iam:ListMFADevices",
+                          + "iam:ResyncMFADevice",
+                        ]
+                      + Effect   = "Allow"
+                      + Resource = [
+                          + "arn:aws:iam::000000000000:user/${aws:username}",
+                          + "arn:aws:iam::000000000000:mfa/${aws:username}",
+                        ]
+                      + Sid      = "ManageOwnCredentialsAndMfa"
+                    },
+                  + {
+                      + Action   = [
+                          + "iam:ListVirtualMFADevices",
+                        ]
+                      + Effect   = "Allow"
+                      + Resource = "*"
+                      + Sid      = "ListMfaDevices"
+                    },
+                  + {
+                      + Action   = "sts:AssumeRole"
+                      + Effect   = "Allow"
+                      + Resource = "arn:aws:iam::000000000000:role/roleA"
+                      + Sid      = "AssumeRoleA"
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+    }
+
+  # aws_iam_role.roleA will be created
+  + resource "aws_iam_role" "roleA" {
+      + arn                   = (known after apply)
+      + assume_role_policy    = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = "sts:AssumeRole"
+                      + Condition = {
+                          + Bool = {
+                              + "aws:MultiFactorAuthPresent" = "true"
+                            }
+                        }
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + AWS = [
+                              + "arn:aws:iam::000000000000:user/alice",
+                              + "arn:aws:iam::000000000000:user/bob",
+                            ]
+                        }
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + create_date           = (known after apply)
+      + force_detach_policies = false
+      + id                    = (known after apply)
+      + managed_policy_arns   = (known after apply)
+      + max_session_duration  = 3600
+      + name                  = "roleA"
+      + name_prefix           = (known after apply)
+      + path                  = "/"
+      + tags_all              = (known after apply)
+      + unique_id             = (known after apply)
+
+      + inline_policy (known after apply)
+    }
+
+  # aws_iam_role.roleB will be created
+  + resource "aws_iam_role" "roleB" {
+      + arn                   = (known after apply)
+      + assume_role_policy    = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action    = "sts:AssumeRole"
+                      + Effect    = "Allow"
+                      + Principal = {
+                          + AWS = [
+                              + "arn:aws:iam::000000000000:user/engine",
+                              + "arn:aws:iam::000000000000:user/ci",
+                            ]
+                        }
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + create_date           = (known after apply)
+      + force_detach_policies = false
+      + id                    = (known after apply)
+      + managed_policy_arns   = (known after apply)
+      + max_session_duration  = 3600
+      + name                  = "roleB"
+      + name_prefix           = (known after apply)
+      + path                  = "/"
+      + tags_all              = (known after apply)
+      + unique_id             = (known after apply)
+
+      + inline_policy (known after apply)
+    }
+
+  # aws_iam_role_policy.roleA will be created
+  + resource "aws_iam_role_policy" "roleA" {
+      + id          = (known after apply)
+      + name        = "admin-except-iam"
+      + name_prefix = (known after apply)
+      + policy      = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Effect    = "Allow"
+                      + NotAction = [
+                          + "iam:*",
+                        ]
+                      + Resource  = "*"
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + role        = (known after apply)
+    }
+
+  # aws_iam_role_policy.roleB will be created
+  + resource "aws_iam_role_policy" "roleB" {
+      + id          = (known after apply)
+      + name        = "assume-roleC-only"
+      + name_prefix = (known after apply)
+      + policy      = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action   = "sts:AssumeRole"
+                      + Effect   = "Allow"
+                      + Resource = "arn:aws:iam::111111111111:role/roleC"
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + role        = (known after apply)
+    }
+
+  # aws_iam_user.users["alice"] will be created
+  + resource "aws_iam_user" "users" {
+      + arn           = (known after apply)
+      + force_destroy = false
+      + id            = (known after apply)
+      + name          = "alice"
+      + path          = "/"
+      + tags_all      = (known after apply)
+      + unique_id     = (known after apply)
+    }
+
+  # aws_iam_user.users["bob"] will be created
+  + resource "aws_iam_user" "users" {
+      + arn           = (known after apply)
+      + force_destroy = false
+      + id            = (known after apply)
+      + name          = "bob"
+      + path          = "/"
+      + tags_all      = (known after apply)
+      + unique_id     = (known after apply)
+    }
+
+  # aws_iam_user.users["ci"] will be created
+  + resource "aws_iam_user" "users" {
+      + arn           = (known after apply)
+      + force_destroy = false
+      + id            = (known after apply)
+      + name          = "ci"
+      + path          = "/"
+      + tags_all      = (known after apply)
+      + unique_id     = (known after apply)
+    }
+
+  # aws_iam_user.users["engine"] will be created
+  + resource "aws_iam_user" "users" {
+      + arn           = (known after apply)
+      + force_destroy = false
+      + id            = (known after apply)
+      + name          = "engine"
+      + path          = "/"
+      + tags_all      = (known after apply)
+      + unique_id     = (known after apply)
+    }
+
+  # aws_iam_user_login_profile.console["alice"] will be created
+  + resource "aws_iam_user_login_profile" "console" {
+      + encrypted_password      = (known after apply)
+      + id                      = (known after apply)
+      + key_fingerprint         = (known after apply)
+      + password                = (sensitive value)
+      + password_length         = 20
+      + password_reset_required = true
+      + user                    = "alice"
+    }
+
+  # aws_iam_user_login_profile.console["bob"] will be created
+  + resource "aws_iam_user_login_profile" "console" {
+      + encrypted_password      = (known after apply)
+      + id                      = (known after apply)
+      + key_fingerprint         = (known after apply)
+      + password                = (sensitive value)
+      + password_length         = 20
+      + password_reset_required = true
+      + user                    = "bob"
+    }
+
+Plan: 17 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  + roleA_arn = (known after apply)
+  + roleB_arn = (known after apply)
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn't use the -out option to save this plan, so Terraform can't
+guarantee to take exactly these actions if you run "terraform apply" now.

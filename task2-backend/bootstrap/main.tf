@@ -61,6 +61,7 @@ resource "aws_s3_bucket_policy" "state" {
 }
 
 resource "aws_dynamodb_table" "lock" {
+  # checkov:skip=CKV_AWS_119:Lock items hold no secrets; the default AWS-owned encryption is enough and avoids a CMK per environment.
   name         = var.lock_table_name
   billing_mode = "PAY_PER_REQUEST"
   hash_key     = "LockID"

@@ -3,7 +3,7 @@
 provider "aws" {
   region                      = var.region
   profile                     = var.aws_profile
-  allowed_account_ids         = [var.account_b_id]
+  allowed_account_ids         = var.offline ? null : [var.account_b_id]
   skip_credentials_validation = var.offline
   skip_requesting_account_id  = var.offline
   skip_metadata_api_check     = var.offline

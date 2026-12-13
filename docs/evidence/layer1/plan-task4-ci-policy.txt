@@ -1,0 +1,93 @@
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  + create
+
+Terraform will perform the following actions:
+
+  # aws_iam_user_policy.ci will be created
+  + resource "aws_iam_user_policy" "ci" {
+      + id          = (known after apply)
+      + name        = "ci-least-privilege"
+      + name_prefix = (known after apply)
+      + policy      = jsonencode(
+            {
+              + Statement = [
+                  + {
+                      + Action   = "ecr:GetAuthorizationToken"
+                      + Effect   = "Allow"
+                      + Resource = "*"
+                      + Sid      = "EcrLoginToken"
+                    },
+                  + {
+                      + Action   = [
+                          + "ecr:BatchCheckLayerAvailability",
+                          + "ecr:InitiateLayerUpload",
+                          + "ecr:UploadLayerPart",
+                          + "ecr:CompleteLayerUpload",
+                          + "ecr:PutImage",
+                        ]
+                      + Effect   = "Allow"
+                      + Resource = "arn:aws:ecr:ap-south-1:000000000000:repository/app"
+                      + Sid      = "EcrPushToOneRepo"
+                    },
+                  + {
+                      + Action   = [
+                          + "ecs:RegisterTaskDefinition",
+                          + "ecs:DescribeTaskDefinition",
+                        ]
+                      + Effect   = "Allow"
+                      + Resource = "*"
+                      + Sid      = "EcsTaskDefinitions"
+                    },
+                  + {
+                      + Action   = [
+                          + "ecs:UpdateService",
+                          + "ecs:DescribeServices",
+                        ]
+                      + Effect   = "Allow"
+                      + Resource = "arn:aws:ecs:ap-south-1:000000000000:service/prod/app-svc"
+                      + Sid      = "EcsDeployOneService"
+                    },
+                  + {
+                      + Action    = "iam:PassRole"
+                      + Condition = {
+                          + StringEquals = {
+                              + "iam:PassedToService" = "ecs-tasks.amazonaws.com"
+                            }
+                        }
+                      + Effect    = "Allow"
+                      + Resource  = [
+                          + "arn:aws:iam::000000000000:role/app-task-role",
+                          + "arn:aws:iam::000000000000:role/app-task-execution-role",
+                        ]
+                      + Sid       = "PassTaskRolesToEcsOnly"
+                    },
+                  + {
+                      + Action   = "s3:GetObject"
+                      + Effect   = "Allow"
+                      + Resource = "arn:aws:s3:::build-artifacts/*"
+                      + Sid      = "ReadArtifactObjects"
+                    },
+                  + {
+                      + Action   = [
+                          + "s3:ListBucket",
+                          + "s3:GetBucketLocation",
+                        ]
+                      + Effect   = "Allow"
+                      + Resource = "arn:aws:s3:::build-artifacts"
+                      + Sid      = "ListArtifactBucket"
+                    },
+                ]
+              + Version   = "2012-10-17"
+            }
+        )
+      + user        = "ci"
+    }
+
+Plan: 1 to add, 0 to change, 0 to destroy.
+
+─────────────────────────────────────────────────────────────────────────────
+
+Note: You didn't use the -out option to save this plan, so Terraform can't
+guarantee to take exactly these actions if you run "terraform apply" now.

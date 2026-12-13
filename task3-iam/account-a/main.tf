@@ -2,7 +2,7 @@
 provider "aws" {
   region                      = var.region
   profile                     = var.aws_profile
-  allowed_account_ids         = [var.account_a_id]
+  allowed_account_ids         = var.offline ? null : [var.account_a_id]
   skip_credentials_validation = var.offline
   skip_requesting_account_id  = var.offline
   skip_metadata_api_check     = var.offline
@@ -26,6 +26,7 @@ locals {
 }
 
 resource "aws_iam_user" "users" {
+  # checkov:skip=CKV_AWS_273:The assignment explicitly requires IAM users (engine, ci, and two console users). NOTES.md explains what to do instead in production.
   for_each = local.users
   name     = each.key
 }
@@ -75,6 +76,12 @@ resource "aws_iam_group_policy" "group1_assume_roleB" {
 
 # group2 (console + CLI): manage own credentials and MFA, and step into roleA when needed.
 resource "aws_iam_group_policy" "group2_self_service" {
+  # checkov:skip=CKV_AWS_286:Self-service is limited to the caller's own user and MFA device via ${aws:username}.
+  # checkov:skip=CKV_AWS_287:Own-access-key management is intentional so group2 users can use the CLI.
+  # checkov:skip=CKV_AWS_288:Same own-credentials statement; no data-read actions are granted.
+  # checkov:skip=CKV_AWS_289:Same own-credentials statement; scoped to the caller.
+  # checkov:skip=CKV_AWS_290:Same own-credentials statement; scoped to the caller.
+  # checkov:skip=CKV_AWS_355:iam:ListVirtualMFADevices cannot be resource-scoped.
   name  = "self-service-and-assume-roleA"
   group = aws_iam_group.group2.name
   policy = jsonencode({
@@ -137,6 +144,12 @@ resource "aws_iam_role" "roleA" {
 }
 
 resource "aws_iam_role_policy" "roleA" {
+  # checkov:skip=CKV_AWS_286:The assignment defines roleA as administrative access to all services except IAM (Allow NotAction iam:*).
+  # checkov:skip=CKV_AWS_287:Same: requested admin-except-IAM scope.
+  # checkov:skip=CKV_AWS_288:Same: requested admin-except-IAM scope.
+  # checkov:skip=CKV_AWS_289:Same: requested admin-except-IAM scope.
+  # checkov:skip=CKV_AWS_290:Same: requested admin-except-IAM scope.
+  # checkov:skip=CKV_AWS_355:Same: requested admin-except-IAM scope.
   name = "admin-except-iam"
   role = aws_iam_role.roleA.id
   policy = jsonencode({

@@ -30,6 +30,8 @@ resource "aws_instance" "protected" {
   key_name                = aws_key_pair.this[each.key].key_name
   subnet_id               = var.subnet_id
   disable_api_termination = true
+  monitoring              = true
+  ebs_optimized           = true
 
   metadata_options {
     http_tokens = "required"
@@ -60,6 +62,8 @@ resource "aws_instance" "standard" {
   instance_type = each.value.instance_type
   key_name      = aws_key_pair.this[each.key].key_name
   subnet_id     = var.subnet_id
+  monitoring    = true
+  ebs_optimized = true
 
   metadata_options {
     http_tokens = "required"

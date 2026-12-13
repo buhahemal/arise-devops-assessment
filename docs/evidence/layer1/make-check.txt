@@ -1,0 +1,98 @@
+terraform fmt -check -recursive
+== validate task1-ec2/modules/ec2-fleet
+Success! The configuration is valid.
+
+== validate task1-ec2
+Success! The configuration is valid.
+
+== validate task2-backend/bootstrap
+Success! The configuration is valid.
+
+== validate task3-iam/account-a
+Success! The configuration is valid.
+
+== validate task3-iam/account-b
+Success! The configuration is valid.
+
+== validate task4-ci-policy
+Success! The configuration is valid.
+
+== validate task5-bugfix
+Success! The configuration is valid.
+
+== test task1-ec2/modules/ec2-fleet
+tests/fleet.tftest.hcl... in progress
+  run "five_instances_with_outputs"... pass
+  run "tags_present"... pass
+  run "one_protected_four_standard"... pass
+  run "five_distinct_key_pairs"... pass
+  run "io2_volume_used"... pass
+  run "rejects_four_instances"... pass
+  run "rejects_no_io_volume"... pass
+  run "rejects_io2_without_iops"... pass
+  run "rejects_no_protected_instance"... pass
+tests/fleet.tftest.hcl... tearing down
+tests/fleet.tftest.hcl... pass
+
+Success! 9 passed, 0 failed.
+== test task2-backend/bootstrap
+tests/bootstrap.tftest.hcl... in progress
+  run "lock_table_shape"... pass
+  run "bucket_hardening"... pass
+  run "tls_only_policy"... pass
+tests/bootstrap.tftest.hcl... tearing down
+tests/bootstrap.tftest.hcl... pass
+
+Success! 3 passed, 0 failed.
+== test task3-iam/account-a
+tests/a.tftest.hcl... in progress
+  run "group1_members_programmatic_only"... pass
+  run "group2_members_console_users"... pass
+  run "roleA_admin_except_iam"... pass
+  run "roleA_trust_requires_mfa_and_group2_users"... pass
+  run "roleB_only_assumes_roleC"... pass
+  run "roleB_trusts_only_engine_and_ci"... pass
+  run "group1_may_assume_roleB"... pass
+  run "group2_requires_mfa"... pass
+  run "rejects_short_account_id"... pass
+tests/a.tftest.hcl... tearing down
+tests/a.tftest.hcl... pass
+
+Success! 9 passed, 0 failed.
+== test task3-iam/account-b
+tests/b.tftest.hcl... in progress
+  run "roleC_trusts_exactly_roleB"... pass
+  run "roleC_s3_scoped_to_one_bucket"... pass
+  run "rejects_short_account_id"... pass
+tests/b.tftest.hcl... tearing down
+tests/b.tftest.hcl... pass
+
+Success! 3 passed, 0 failed.
+== test task4-ci-policy
+tests/policy.tftest.hcl... in progress
+  run "no_wildcard_actions"... pass
+  run "star_resource_only_for_unscopable_actions"... pass
+  run "s3_is_read_only"... pass
+  run "ecr_push_scoped_to_one_repo"... pass
+  run "ecs_update_scoped_to_one_service"... pass
+  run "passrole_is_conditioned"... pass
+  run "artifact_bucket_read"... pass
+tests/policy.tftest.hcl... tearing down
+tests/policy.tftest.hcl... pass
+
+Success! 7 passed, 0 failed.
+== test task5-bugfix
+tests/fixed.tftest.hcl... in progress
+  run "trust_principal_is_the_role_not_a_user"... pass
+  run "s3_policy_limited_to_the_one_bucket"... pass
+tests/fixed.tftest.hcl... tearing down
+tests/fixed.tftest.hcl... pass
+
+Success! 2 passed, 0 failed.
+checkov -d . --framework terraform --quiet --compact
+terraform scan results:
+
+Passed checks: 102, Failed checks: 0, Skipped checks: 18
+
+
+secrets: no hits
