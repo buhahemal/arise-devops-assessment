@@ -1,0 +1,35 @@
+## ci user, live policy simulation (allowed = needed for the three jobs)
+  [PASS] allowed: ecr:GetAuthorizationToken on *
+  [PASS] allowed: ecr:BatchCheckLayerAvailability on repository/app
+  [PASS] allowed: ecr:InitiateLayerUpload on repository/app
+  [PASS] allowed: ecr:UploadLayerPart on repository/app
+  [PASS] allowed: ecr:CompleteLayerUpload on repository/app
+  [PASS] allowed: ecr:PutImage on repository/app
+  [PASS] allowed: ecs:RegisterTaskDefinition on *
+  [PASS] allowed: ecs:UpdateService on service/prod/app-svc
+  [PASS] allowed: ecs:DescribeServices on service/prod/app-svc
+  [PASS] allowed: iam:PassRole (PassedToService=ecs-tasks.amazonaws.com) on role/app-task-role
+  [PASS] allowed: s3:GetObject on build-artifacts/*
+  [PASS] allowed: s3:ListBucket on build-artifacts
+
+## ci user, things it must NOT be able to do
+  [PASS] denied: ecr:PutImage on repository/other
+  [PASS] denied: ecr:CreateRepository on *
+  [PASS] denied: ecr:DeleteRepository on repository/app
+  [PASS] denied: ecr:BatchDeleteImage on repository/app
+  [PASS] denied: ecs:UpdateService on service/prod/other-svc
+  [PASS] denied: ecs:CreateService on *
+  [PASS] denied: ecs:DeleteService on service/prod/app-svc
+  [PASS] denied: ecs:RunTask on *
+  [PASS] denied: iam:PassRole (PassedToService=ecs-tasks.amazonaws.com) on role/some-admin-role
+  [PASS] denied: iam:PassRole (PassedToService=ec2.amazonaws.com) on role/app-task-role
+  [PASS] denied: s3:PutObject on build-artifacts/*
+  [PASS] denied: s3:DeleteObject on build-artifacts/*
+  [PASS] denied: s3:GetObject on some-other-bucket/*
+  [PASS] denied: iam:CreateUser on *
+  [PASS] denied: ec2:DescribeInstances on *
+
+## AWS IAM Access Analyzer validate-policy on the rendered policy
+  no findings
+
+RESULT: all expectations met

@@ -1,0 +1,45 @@
+## 0. Account A structure (created by Terraform)
+  group1 members: ci engine
+  group2 members: alice bob
+  engine: console login = no
+  ci: console login = no
+  alice: console login = yes
+  bob: console login = yes
+  roleA policy (Effect, NotAction, Resource): Allow iam:* *
+  roleB policy:  sts:AssumeRole arn:aws:iam::<ACCOUNT-B>:role/roleC
+  roleC trust (Account B): arn:aws:iam::<ACCOUNT-A>:role/roleB
+  roleC policy (Account B): s3:*
+arn:aws:s3:::arise-shared-<ACCOUNT-B> arn:aws:s3:::arise-shared-<ACCOUNT-B>/*
+
+## 1. temporary keys for engine and ci (deleted on exit)
+  created (not shown); waiting for IAM propagation
+  engine is: arn:aws:iam::<ACCOUNT-A>:user/engine
+
+## 2. engine: only the roleB route should work
+  [DENIED ] engine -> s3 ls (no permissions of its own)  (AccessDenied)
+  [DENIED ] engine -> assume roleC directly (must be denied: only roleB may)  (AccessDenied)
+  [ALLOWED] engine -> assume roleB
+  now acting as: arn:aws:sts::<ACCOUNT-A>:assumed-role/roleB/<session>
+  [DENIED ] roleB -> s3 ls (roleB's only permission is sts:AssumeRole)  (AccessDenied)
+  [DENIED ] roleB -> ec2 describe-instances  (UnauthorizedOperation)
+  [ALLOWED] roleB -> assume roleC (cross-account)
+  now acting as: arn:aws:sts::<ACCOUNT-B>:assumed-role/roleC/<session>
+
+## 3. roleC: full access to the one bucket, nothing else
+  [ALLOWED] roleC -> s3 cp object into the named bucket
+  [ALLOWED] roleC -> s3 ls the named bucket
+  [ALLOWED] roleC -> s3 cp the object back
+  [DENIED ] roleC -> s3 ls ANOTHER bucket in Account B (must be denied)  (AccessDenied)
+  [DENIED ] roleC -> s3 ls (list all buckets, must be denied)  (AccessDenied)
+
+## 4. ci also reaches roleC only through roleB
+  [ALLOWED] ci -> assume roleB
+  [DENIED ] ci -> assume roleC directly (must be denied)  (AccessDenied)
+
+## 5. an Account A admin that is NOT roleB (the profile user, with AdministratorAccess)
+  [DENIED ] A-admin -> assume roleC (must be denied: trust names roleB only)  (AccessDenied)
+  [DENIED ] A-admin -> assume roleB (must be denied: trust names engine and ci only)  (AccessDenied)
+  [DENIED ] A-admin -> assume roleA (must be denied: alice/bob with MFA only)  (AccessDenied)
+
+## 6. contrast: what trusting the Account A ROOT would have allowed (temporary demo role, deleted on exit)
+  [ALLOWED] A-admin -> assume the root-trusting demo role (ALLOWED: any A principal with permission gets in)

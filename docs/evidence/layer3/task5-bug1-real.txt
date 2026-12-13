@@ -1,0 +1,4 @@
+## Task 5 bug 1 on real AWS: create roleC with the ORIGINAL trust principal user/roleB (a user that does not exist)
+
+An error occurred (MalformedPolicyDocument) when calling the CreateRole operation: Invalid principal in policy: "AWS":"arn:aws:iam::<ACCOUNT-A>:user/roleB"
+exit code: 254

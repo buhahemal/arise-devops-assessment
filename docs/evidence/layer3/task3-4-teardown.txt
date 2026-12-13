@@ -1,0 +1,6 @@
+== destroy task4-ci-policy
+Destroy complete! Resources: 1 destroyed.
+== destroy task3-iam/account-b
+Destroy complete! Resources: 4 destroyed.
+== destroy task3-iam/account-a
+Destroy complete! Resources: 17 destroyed.
