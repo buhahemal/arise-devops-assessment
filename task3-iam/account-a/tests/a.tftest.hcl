@@ -81,25 +81,23 @@ run "group2_requires_mfa" {
   }
 }
 
-run "group2_can_self_manage_mfa_with_any_device_name" {
+run "group2_has_administrator_access" {
   command = apply
   assert {
-    condition = length([
-      for st in jsondecode(aws_iam_group_policy.group2_self_service.policy).Statement : st
-      if st.Sid == "ManageVirtualMfaDevices" && toset(flatten([st.Action])) == toset(["iam:CreateVirtualMFADevice", "iam:DeleteVirtualMFADevice"]) && st.Resource == "arn:aws:iam::000000000000:mfa/*"
-    ]) == 1
-    error_message = "the console asks for a free-form device name, so the MFA device ARN must be mfa/*"
+    condition     = aws_iam_group_policy_attachment.group2_admin.policy_arn == "arn:aws:iam::aws:policy/AdministratorAccess" && aws_iam_group_policy_attachment.group2_admin.group == "group2"
+    error_message = "group2 must have full access through the AWS-managed AdministratorAccess policy"
+  }
+}
+
+run "group2_admin_is_gated_by_mfa" {
+  command = apply
+  assert {
+    condition     = jsondecode(aws_iam_group_policy.group2_mfa.policy).Statement[0].Effect == "Deny" && jsondecode(aws_iam_group_policy.group2_mfa.policy).Statement[0].Condition.BoolIfExists["aws:MultiFactorAuthPresent"] == "false"
+    error_message = "an explicit Deny without MFA must override the admin Allow"
   }
   assert {
-    condition = length([
-      for st in jsondecode(aws_iam_group_policy.group2_self_service.policy).Statement : st
-      if st.Sid == "ManageOwnMfa" && contains(flatten([st.Action]), "iam:DeactivateMFADevice") && contains(flatten([st.Action]), "iam:GetMFADevice")
-    ]) == 1
-    error_message = "users must be able to deactivate and read their own MFA device"
-  }
-  assert {
-    condition     = contains(jsondecode(aws_iam_group_policy.group2_mfa.policy).Statement[0].NotAction, "iam:GetMFADevice") && contains(jsondecode(aws_iam_group_policy.group2_mfa.policy).Statement[0].NotAction, "iam:DeleteVirtualMFADevice")
-    error_message = "the deny-without-MFA policy must leave MFA setup and clean-up reachable"
+    condition     = alltrue([for a in ["iam:CreateVirtualMFADevice", "iam:DeleteVirtualMFADevice", "iam:EnableMFADevice", "iam:GetMFADevice", "iam:ListMFADevices", "iam:ListVirtualMFADevices", "iam:ResyncMFADevice", "iam:ChangePassword", "iam:GetUser", "sts:GetSessionToken"] : contains(jsondecode(aws_iam_group_policy.group2_mfa.policy).Statement[0].NotAction, a)])
+    error_message = "MFA setup and clean-up must stay reachable before MFA is on"
   }
 }
 

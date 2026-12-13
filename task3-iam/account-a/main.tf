@@ -17,7 +17,6 @@ locals {
   group1_users   = ["engine", "ci"] # CLI / programmatic only
   group2_users   = ["alice", "bob"] # console + CLI
   account_a_arn  = "arn:aws:iam::${var.account_a_id}"
-  roleA_arn      = "${local.account_a_arn}:role/roleA"
   roleB_arn      = "${local.account_a_arn}:role/roleB"
   roleC_arn      = "arn:aws:iam::${var.account_b_id}:role/roleC"
   users          = toset(concat(local.group1_users, local.group2_users))
@@ -74,56 +73,16 @@ resource "aws_iam_group_policy" "group1_assume_roleB" {
   })
 }
 
-# group2 (console + CLI): manage own credentials and MFA, and step into roleA when needed.
-# MFA statements follow AWS's "manage your own MFA" pattern: the console asks the user for a free-form
-# device name, so creating/deleting a virtual device must be allowed on mfa/*, not only mfa/<username>.
-resource "aws_iam_group_policy" "group2_self_service" {
-  # checkov:skip=CKV_AWS_286:Self-service is limited to the caller's own user and MFA device via ${aws:username}.
-  # checkov:skip=CKV_AWS_287:Own-access-key management is intentional so group2 users can use the CLI.
-  # checkov:skip=CKV_AWS_288:Same own-credentials statement; no data-read actions are granted.
-  # checkov:skip=CKV_AWS_289:Same own-credentials statement; scoped to the caller.
-  # checkov:skip=CKV_AWS_290:Same own-credentials statement; scoped to the caller.
-  # checkov:skip=CKV_AWS_355:iam:ListVirtualMFADevices cannot be resource-scoped.
-  name  = "self-service-and-assume-roleA"
-  group = aws_iam_group.group2.name
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Sid      = "ManageOwnCredentials"
-        Effect   = "Allow"
-        Action   = ["iam:ChangePassword", "iam:GetUser", "iam:CreateAccessKey", "iam:DeleteAccessKey", "iam:ListAccessKeys", "iam:UpdateAccessKey"]
-        Resource = "${local.account_a_arn}:user/$${aws:username}"
-      },
-      {
-        Sid      = "ManageVirtualMfaDevices"
-        Effect   = "Allow"
-        Action   = ["iam:CreateVirtualMFADevice", "iam:DeleteVirtualMFADevice"]
-        Resource = "${local.account_a_arn}:mfa/*"
-      },
-      {
-        Sid      = "ManageOwnMfa"
-        Effect   = "Allow"
-        Action   = ["iam:EnableMFADevice", "iam:DeactivateMFADevice", "iam:ResyncMFADevice", "iam:GetMFADevice", "iam:ListMFADevices"]
-        Resource = "${local.account_a_arn}:user/$${aws:username}"
-      },
-      {
-        Sid      = "ListVirtualMfaDevices"
-        Effect   = "Allow"
-        Action   = ["iam:ListVirtualMFADevices"]
-        Resource = "*"
-      },
-      {
-        Sid      = "AssumeRoleA"
-        Effect   = "Allow"
-        Action   = "sts:AssumeRole"
-        Resource = local.roleA_arn
-      }
-    ]
-  })
+# group2 (console + CLI): full access through the AWS-managed AdministratorAccess policy.
+# The explicit MFA deny below still overrides it, so the admin power only works in an MFA session.
+resource "aws_iam_group_policy_attachment" "group2_admin" {
+  # checkov:skip=CKV_AWS_274:The assignment asks for full console + CLI access for group2; the MFA deny below gates it.
+  group      = aws_iam_group.group2.name
+  policy_arn = "arn:aws:iam::aws:policy/AdministratorAccess"
 }
 
-# Deny everything except MFA setup and clean-up until the user has signed in with MFA.
+# Deny everything except MFA setup and clean-up until the user has signed in with MFA
+# (an explicit Deny beats the Allow from AdministratorAccess).
 resource "aws_iam_group_policy" "group2_mfa" {
   name  = "deny-without-mfa"
   group = aws_iam_group.group2.name

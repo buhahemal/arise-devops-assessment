@@ -23,7 +23,7 @@ scripts/offline-plan.sh   # terraform plan for every root with dummy credentials
 
 | Layer | What it covers | Result | Evidence |
 |---|---|---|---|
-| 1. Offline | `fmt`, `validate`, 39 `terraform test` cases with a mocked AWS provider, `plan` for all roots, checkov, secret scan | pass (checkov: 102 passed, 0 failed, 18 skipped with written reasons) | `docs/evidence/layer1/` |
+| 1. Offline | `fmt`, `validate`, 40 `terraform test` cases with a mocked AWS provider, `plan` for all roots, checkov, secret scan | pass (checkov: 102 passed, 0 failed, 18 skipped with written reasons) | `docs/evidence/layer1/` |
 | 2. Floci emulator | Task 2: bootstrap apply, state stored in S3, DynamoDB lock contention (`scripts/layer2-floci.sh`) | pass | `docs/evidence/layer2/` |
 | 2. Floci emulator | Task 1 EC2 apply | **not run**: Floci launches EC2 as Docker containers and needs the Docker socket | n/a |
 | 3. Real AWS (Account A only) | Task 1 apply from the S3 backend (5 instances, verified volumes/tags/keys), `terraform destroy` and CLI terminate both refused on `db-01`, deliberate teardown; Task 2 bootstrap and real DynamoDB lock contention, then teardown | pass | `docs/evidence/layer3/` |

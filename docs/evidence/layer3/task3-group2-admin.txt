@@ -1,0 +1,17 @@
+## group2 attachments (live)
+  attached: AdministratorAccess
+## alice (group2): admin only in an MFA session
+  alice  ec2:DescribeInstances          MFA=none  -> explicitDeny
+  alice  ec2:DescribeInstances          MFA=true  -> allowed
+  alice  iam:CreateUser                 MFA=none  -> explicitDeny
+  alice  iam:CreateUser                 MFA=true  -> allowed
+  alice  s3:ListAllMyBuckets            MFA=true  -> allowed
+## alice can still set up MFA before she has it
+  alice  iam:CreateVirtualMFADevice     MFA=none  -> allowed
+  alice  iam:EnableMFADevice            MFA=none  -> allowed
+  alice  iam:ChangePassword             MFA=none  -> allowed
+## group1 (engine) has no admin power
+  engine ec2:DescribeInstances          MFA=true  -> implicitDeny
+  engine iam:CreateUser                 MFA=true  -> implicitDeny
+  engine sts:AssumeRole                 MFA=none  -> implicitDeny
+Destroy complete! Resources: 17 destroyed.

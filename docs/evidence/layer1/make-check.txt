@@ -62,12 +62,13 @@ tests/a.tftest.hcl... in progress
   run "roleB_trusts_exactly_engine_and_ci"... pass
   run "group1_may_assume_roleB"... pass
   run "group2_requires_mfa"... pass
-  run "group2_can_self_manage_mfa_with_any_device_name"... pass
+  run "group2_has_administrator_access"... pass
+  run "group2_admin_is_gated_by_mfa"... pass
   run "rejects_short_account_id"... pass
 tests/a.tftest.hcl... tearing down
 tests/a.tftest.hcl... pass
 
-Success! 10 passed, 0 failed.
+Success! 11 passed, 0 failed.
 == test task3-iam/account-b
 tests/b.tftest.hcl... in progress
   run "roleC_trusts_exactly_roleB"... pass
@@ -100,11 +101,11 @@ tests/fixed.tftest.hcl... pass
 Success! 2 passed, 0 failed.
 guards: prevent_destroy and disable_api_termination present once, on the protected block
 scripts/preflight-coverage.sh
-preflight coverage: all 19 resource/data types declared
+preflight coverage: all 20 resource/data types declared
 checkov -d . --framework terraform --quiet --compact
 terraform scan results:
 
-Passed checks: 102, Failed checks: 0, Skipped checks: 18
+Passed checks: 100, Failed checks: 0, Skipped checks: 13
 
 
 secrets: no hits
