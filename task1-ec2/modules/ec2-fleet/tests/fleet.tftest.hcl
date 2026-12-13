@@ -170,3 +170,17 @@ run "rejects_no_protected_instance" {
   }
   expect_failures = [var.instances]
 }
+
+run "rejects_unbootable_volume_type" {
+  command = plan
+  variables {
+    instances = {
+      "a" = { instance_type = "t3.micro", root_volume_type = "gp3", root_volume_size = 20, public_key = "k-a", protected = true }
+      "b" = { instance_type = "t3.small", root_volume_type = "gp2", root_volume_size = 30, public_key = "k-b" }
+      "c" = { instance_type = "r5.large", root_volume_type = "io1", root_volume_size = 50, iops = 2000, public_key = "k-c" }
+      "d" = { instance_type = "c5.large", root_volume_type = "st1", root_volume_size = 40, public_key = "k-d" }
+      "e" = { instance_type = "m5.large", root_volume_type = "io2", root_volume_size = 100, iops = 3000, public_key = "k-e" }
+    }
+  }
+  expect_failures = [var.instances]
+}

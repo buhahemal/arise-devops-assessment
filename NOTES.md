@@ -16,7 +16,7 @@ One variable, `instances`, a map of name to settings (type, root volume type and
 
 Other choices: IMDSv2 required, encrypted root volumes, detailed monitoring and EBS-optimized on (these came from checkov). The variable has validation blocks: exactly 5 instances, all four attributes distinct, at least one io1/io2 volume (implied by five distinct root types, since only gp2, gp3, io1, io2 and standard can be root volumes), `iops` required for io1/io2, at least one protected instance. The magnetic `standard` type is the least common choice; I'll confirm on real AWS that it launches on the chosen instance family.
 Outputs: `instance_ids` (name to ID) and `private_ips` (name to private IP).
-Proof: offline (13 module tests, plan shows 10 resources). Not applied on floci (Floci runs EC2 as real Docker containers and needs the Docker socket; I didn't grant that). aws: not yet.
+Proof: offline (14 module tests, `make guards` for the lifecycle settings that `terraform test` cannot see, plan shows 10 resources). Not applied on floci: my first attempt failed with `collecting instance settings: empty result` because Floci runs EC2 as real Docker containers and needs the Docker socket mounted into it, which I chose not to grant. I deleted that failed run's output rather than leave it as evidence of anything. aws: not yet.
 
 ## Task 2: remote state and locking
 
@@ -34,8 +34,8 @@ Note: Terraform now deprecates `dynamodb_table` in favor of S3-native locking (`
 
 Layout: `task3-iam/account-a` and `task3-iam/account-b`, each its own root with its own provider (`profile` + `allowed_account_ids`, so it refuses to run in the wrong account). Apply **A first**: IAM rejects a trust policy naming a principal that doesn't exist yet.
 
-- `group1` (CLI only): `engine`, `ci`. They have no console login profile, so they cannot sign in to the console. Their only group permission is to assume `roleB`.
-- `group2` (console + CLI): `alice`, `bob`. They have console passwords (reset required at first sign-in), can manage their own password, access keys and MFA, and are denied everything until they are signed in with MFA.
+- `group1` (CLI only): `engine`, `ci`. They have no console login profile, so they cannot sign in to the console. Their only group permission is to assume `roleB`. I did not create access keys for them in Terraform (a key would sit in state); they are issued out-of-band.
+- `group2` (console + CLI): `alice`, `bob`. They have console passwords (reset required at first sign-in), can manage their own password, access keys and MFA (the MFA statements follow AWS's own-MFA pattern, with a device ARN of `mfa/*` because the console asks for a free-form device name), and are denied everything until they are signed in with MFA.
 - `roleA`: `Allow` + `NotAction ["iam:*"]` on `*`, i.e. everything except IAM. Only MFA-authenticated `alice`/`bob` can assume it.
 - `roleB`: assumable only by `engine` and `ci`; its only permission is `sts:AssumeRole` on `roleC` in Account B.
 - `roleC` (Account B): trust is exactly `arn:aws:iam::<A>:role/roleB`; permissions are `s3:*` on one named bucket and its objects only.
@@ -46,9 +46,9 @@ Layout: `task3-iam/account-a` and `task3-iam/account-b`, each its own root with 
 
 **Why trust roleB's ARN and not the whole Account A root.** Trusting `arn:aws:iam::<A>:root` means "any principal in Account A that Account A's own IAM allows to call `sts:AssumeRole` on roleC". Account B then depends on how well Account A is administered: any A admin could grant any user or role access to B's bucket and B would never see it. Trusting `role/roleB` names one role, so the set of identities that can ever reach roleC is fixed in B's own policy. (Cross-account needs both sides anyway: B's trust policy *and* an `sts:AssumeRole` permission on A's side, which is why roleB has that one permission.) One more detail: IAM stores the principal's unique ID behind the ARN. If roleB is deleted and recreated with the same name, the trust policy no longer matches until it is re-applied.
 
-Things I'd flag in review: the console users' generated initial passwords sit (sensitive, never output) in Terraform state, so state must be protected like a secret. `Allow NotAction iam:*` is the correct way to say "everything but IAM", but it also covers services like Organizations, so a real roleA would be narrower. Excluding `iam:*` also removes `iam:PassRole`, which blocks the most common privilege-escalation path.
+Things I'd flag in review: the console users' generated initial passwords sit (sensitive, never output) in Terraform state, so state must be protected like a secret. `Allow NotAction iam:*` is the correct way to say "everything but IAM", but it also covers services like Organizations, so a real roleA would be narrower. Excluding `iam:*` also removes `iam:PassRole` and `iam:CreateServiceLinkedRole`. That blocks the most common privilege-escalation path, but it is also a real cost: roleA cannot launch EC2 with an instance profile or deploy ECS/Lambda with a role, and the first use of some services (load balancers, RDS) needs their service-linked role created. I kept the literal "everything except IAM" from the assignment; a production roleA would allow `iam:PassRole` for named roles and `iam:CreateServiceLinkedRole` with conditions.
 
-Proof: offline (12 tests across both roots). floci: not run (Floci's IAM/STS coverage is partial, so it wouldn't prove anything). aws: not yet.
+Proof: offline (13 tests across both roots). floci: not run (Floci's IAM/STS coverage is partial, so it wouldn't prove anything). aws: not yet.
 
 ## Task 4: least-privilege policy for `ci`
 
@@ -61,7 +61,7 @@ Policy: `task4-ci-policy/ci-policy.json.tftpl` (rendered example in `rendered/ci
 | Read build artifacts | `s3:GetObject` on `bucket/*`; `s3:ListBucket`, `s3:GetBucketLocation` on the bucket |
 
 **Deliberately left out, and why:**
-- ECR pull actions (`BatchGetImage`, `GetDownloadUrlForLayer`): pushing doesn't need them. Add them only if CI pulls its own images as a build cache.
+- ECR pull actions (`BatchGetImage`, `GetDownloadUrlForLayer`): the push sequence doesn't need them as far as I know. Some Docker/buildx push paths also call `BatchGetImage` to check for an existing manifest, so I'll confirm on real AWS and add it if the push fails.
 - ECR repository management (create, delete, lifecycle and repository policies, deleting images): that's infrastructure, not deployment.
 - `ecs:CreateService`, `DeleteService`, `RunTask`, `StopTask`, cluster changes: CI updates an existing service; it doesn't create or remove infrastructure.
 - Any S3 write, delete, ACL or bucket-policy action, and any other bucket: the requirement is read-only on one bucket. `s3:ListAllMyBuckets` also stays out.
@@ -69,7 +69,7 @@ Policy: `task4-ci-policy/ci-policy.json.tftpl` (rendered example in `rendered/ci
 - Every other `iam:*` action and any unrestricted `iam:PassRole`: PassRole is the classic escalation path, so it is limited to named roles plus a service condition.
 - CloudWatch Logs, Secrets Manager, SSM: not part of the three jobs.
 
-Proof: offline (7 tests: no wildcard actions, `Resource: *` only for the three unscopable actions, S3 read-only, PassRole conditioned, ARNs scoped; checkov). aws: `aws iam simulate-custom-policy` and Access Analyzer validation planned, not yet run.
+Proof: offline (7 tests: no wildcard of any kind in actions, `Resource: *` only for the three unscopable actions, S3 limited to an allow-list of three read actions, PassRole conditioned, ARNs scoped; checkov). aws: `aws iam simulate-custom-policy` and Access Analyzer validation planned, not yet run.
 
 ## Task 5: find and fix the bug
 
@@ -81,4 +81,4 @@ Files: `task5-bugfix/broken.tf.txt` (the original) and `fixed.tf`.
 
 Even with both fixed it only works if roleB's own identity policy allows `sts:AssumeRole` on roleC (Task 3 does that) and roleB exists in Account A before roleC is applied.
 
-Proof: offline: two tests that pass on `fixed.tf` and fail when I put both bugs back (I checked that).
+Proof: offline: two tests that pass on `fixed.tf` and fail when both bugs are put back (`scripts/task5-negative-check.sh`, output in `docs/evidence/layer1/task5-negative-check.txt`). The tests inspect the configured policy arguments, not the rendered JSON document, because the mocked provider can't render it; the real rendered document is only checked on real AWS.

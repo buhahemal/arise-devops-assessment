@@ -5,7 +5,7 @@ run "no_wildcard_actions" {
   assert {
     condition = alltrue(flatten([
       for s in jsondecode(aws_iam_user_policy.ci.policy).Statement :
-      [for a in flatten([s.Action]) : a != "*" && !endswith(a, ":*")]
+      [for a in flatten([s.Action]) : !strcontains(a, "*")]
     ]))
     error_message = "no action may be * or service:*"
   }
@@ -18,7 +18,7 @@ run "star_resource_only_for_unscopable_actions" {
       for s in jsondecode(aws_iam_user_policy.ci.policy).Statement :
       [for a in flatten([s.Action]) :
       contains(["ecr:GetAuthorizationToken", "ecs:RegisterTaskDefinition", "ecs:DescribeTaskDefinition"], a)]
-      if s.Resource == "*"
+      if contains(flatten([s.Resource]), "*")
     ]))
     error_message = "only actions that cannot be resource-scoped may use Resource *"
   }
@@ -29,7 +29,7 @@ run "s3_is_read_only" {
   assert {
     condition = alltrue(flatten([
       for s in jsondecode(aws_iam_user_policy.ci.policy).Statement :
-      [for a in flatten([s.Action]) : !startswith(a, "s3:Put") && !startswith(a, "s3:Delete") && !startswith(a, "s3:Create")]
+      [for a in flatten([s.Action]) : !startswith(a, "s3:") || contains(["s3:GetObject", "s3:ListBucket", "s3:GetBucketLocation"], a)]
     ]))
     error_message = "S3 access must be read-only"
   }

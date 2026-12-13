@@ -1,0 +1,12 @@
+== tests against the BUGGY version (expected: both fail)
+  run "trust_principal_is_the_role_not_a_user"... fail
+│   on tests/fixed.tftest.hcl line 19, in run "trust_principal_is_the_role_not_a_user":
+│   on tests/fixed.tftest.hcl line 23, in run "trust_principal_is_the_role_not_a_user":
+  run "s3_policy_limited_to_the_one_bucket"... fail
+│   on tests/fixed.tftest.hcl line 31, in run "s3_policy_limited_to_the_one_bucket":
+Failure! 0 passed, 2 failed.
+
+== tests against the FIXED version (expected: both pass)
+  run "trust_principal_is_the_role_not_a_user"... pass
+  run "s3_policy_limited_to_the_one_bucket"... pass
+Success! 2 passed, 0 failed.

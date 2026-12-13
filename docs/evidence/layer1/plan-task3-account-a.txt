@@ -85,7 +85,9 @@ Terraform will perform the following actions:
                           + "iam:ChangePassword",
                           + "iam:GetUser",
                           + "iam:CreateVirtualMFADevice",
+                          + "iam:DeleteVirtualMFADevice",
                           + "iam:EnableMFADevice",
+                          + "iam:GetMFADevice",
                           + "iam:ListMFADevices",
                           + "iam:ListVirtualMFADevices",
                           + "iam:ResyncMFADevice",
@@ -117,17 +119,31 @@ Terraform will perform the following actions:
                           + "iam:DeleteAccessKey",
                           + "iam:ListAccessKeys",
                           + "iam:UpdateAccessKey",
-                          + "iam:CreateVirtualMFADevice",
-                          + "iam:EnableMFADevice",
-                          + "iam:ListMFADevices",
-                          + "iam:ResyncMFADevice",
                         ]
                       + Effect   = "Allow"
-                      + Resource = [
-                          + "arn:aws:iam::000000000000:user/${aws:username}",
-                          + "arn:aws:iam::000000000000:mfa/${aws:username}",
+                      + Resource = "arn:aws:iam::000000000000:user/${aws:username}"
+                      + Sid      = "ManageOwnCredentials"
+                    },
+                  + {
+                      + Action   = [
+                          + "iam:CreateVirtualMFADevice",
+                          + "iam:DeleteVirtualMFADevice",
                         ]
-                      + Sid      = "ManageOwnCredentialsAndMfa"
+                      + Effect   = "Allow"
+                      + Resource = "arn:aws:iam::000000000000:mfa/*"
+                      + Sid      = "ManageVirtualMfaDevices"
+                    },
+                  + {
+                      + Action   = [
+                          + "iam:EnableMFADevice",
+                          + "iam:DeactivateMFADevice",
+                          + "iam:ResyncMFADevice",
+                          + "iam:GetMFADevice",
+                          + "iam:ListMFADevices",
+                        ]
+                      + Effect   = "Allow"
+                      + Resource = "arn:aws:iam::000000000000:user/${aws:username}"
+                      + Sid      = "ManageOwnMfa"
                     },
                   + {
                       + Action   = [
@@ -135,7 +151,7 @@ Terraform will perform the following actions:
                         ]
                       + Effect   = "Allow"
                       + Resource = "*"
-                      + Sid      = "ListMfaDevices"
+                      + Sid      = "ListVirtualMfaDevices"
                     },
                   + {
                       + Action   = "sts:AssumeRole"

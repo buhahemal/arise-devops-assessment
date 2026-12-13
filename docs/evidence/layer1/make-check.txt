@@ -38,10 +38,11 @@ tests/fleet.tftest.hcl... in progress
   run "rejects_io1_without_iops"... pass
   run "rejects_io2_without_iops"... pass
   run "rejects_no_protected_instance"... pass
+  run "rejects_unbootable_volume_type"... pass
 tests/fleet.tftest.hcl... tearing down
 tests/fleet.tftest.hcl... pass
 
-Success! 13 passed, 0 failed.
+Success! 14 passed, 0 failed.
 == test task2-backend/bootstrap
 tests/bootstrap.tftest.hcl... in progress
   run "lock_table_shape"... pass
@@ -56,16 +57,17 @@ tests/a.tftest.hcl... in progress
   run "group1_members_programmatic_only"... pass
   run "group2_members_console_users"... pass
   run "roleA_admin_except_iam"... pass
-  run "roleA_trust_requires_mfa_and_group2_users"... pass
+  run "roleA_trust_exact_principals_and_mfa"... pass
   run "roleB_only_assumes_roleC"... pass
-  run "roleB_trusts_only_engine_and_ci"... pass
+  run "roleB_trusts_exactly_engine_and_ci"... pass
   run "group1_may_assume_roleB"... pass
   run "group2_requires_mfa"... pass
+  run "group2_can_self_manage_mfa_with_any_device_name"... pass
   run "rejects_short_account_id"... pass
 tests/a.tftest.hcl... tearing down
 tests/a.tftest.hcl... pass
 
-Success! 9 passed, 0 failed.
+Success! 10 passed, 0 failed.
 == test task3-iam/account-b
 tests/b.tftest.hcl... in progress
   run "roleC_trusts_exactly_roleB"... pass
@@ -96,6 +98,7 @@ tests/fixed.tftest.hcl... tearing down
 tests/fixed.tftest.hcl... pass
 
 Success! 2 passed, 0 failed.
+guards: prevent_destroy and disable_api_termination present once, on the protected block
 checkov -d . --framework terraform --quiet --compact
 terraform scan results:
 

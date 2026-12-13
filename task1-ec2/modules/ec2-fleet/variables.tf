@@ -10,6 +10,10 @@ variable "instances" {
   }))
 
   validation {
+    condition     = alltrue([for v in values(var.instances) : contains(["gp2", "gp3", "io1", "io2", "standard"], v.root_volume_type)])
+    error_message = "root_volume_type must be one of gp2, gp3, io1, io2, standard (st1 and sc1 cannot be boot volumes)."
+  }
+  validation {
     condition     = length(var.instances) == 5
     error_message = "Exactly 5 instances are required."
   }

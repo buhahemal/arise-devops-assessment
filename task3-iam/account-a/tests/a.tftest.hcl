@@ -37,11 +37,15 @@ run "roleA_admin_except_iam" {
   }
 }
 
-run "roleA_trust_requires_mfa_and_group2_users" {
+run "roleA_trust_exact_principals_and_mfa" {
   command = apply
   assert {
-    condition     = strcontains(aws_iam_role.roleA.assume_role_policy, "aws:MultiFactorAuthPresent") && strcontains(aws_iam_role.roleA.assume_role_policy, ":user/alice") && strcontains(aws_iam_role.roleA.assume_role_policy, ":user/bob")
-    error_message = "roleA trust: alice and bob with MFA"
+    condition     = toset(jsondecode(aws_iam_role.roleA.assume_role_policy).Statement[0].Principal.AWS) == toset(["arn:aws:iam::000000000000:user/alice", "arn:aws:iam::000000000000:user/bob"])
+    error_message = "roleA trust must be exactly alice and bob"
+  }
+  assert {
+    condition     = jsondecode(aws_iam_role.roleA.assume_role_policy).Statement[0].Condition.Bool["aws:MultiFactorAuthPresent"] == "true"
+    error_message = "roleA trust must require MFA = true"
   }
 }
 
@@ -53,11 +57,11 @@ run "roleB_only_assumes_roleC" {
   }
 }
 
-run "roleB_trusts_only_engine_and_ci" {
+run "roleB_trusts_exactly_engine_and_ci" {
   command = apply
   assert {
-    condition     = strcontains(aws_iam_role.roleB.assume_role_policy, ":user/engine") && strcontains(aws_iam_role.roleB.assume_role_policy, ":user/ci") && !strcontains(aws_iam_role.roleB.assume_role_policy, ":root")
-    error_message = "roleB trust must name engine and ci, not the account root"
+    condition     = toset(jsondecode(aws_iam_role.roleB.assume_role_policy).Statement[0].Principal.AWS) == toset(["arn:aws:iam::000000000000:user/engine", "arn:aws:iam::000000000000:user/ci"])
+    error_message = "roleB trust must be exactly engine and ci (no root, no extra principals)"
   }
 }
 
@@ -74,6 +78,28 @@ run "group2_requires_mfa" {
   assert {
     condition     = strcontains(aws_iam_group_policy.group2_mfa.policy, "aws:MultiFactorAuthPresent") && strcontains(aws_iam_group_policy.group2_mfa.policy, "Deny")
     error_message = "group2 must be denied everything except MFA setup without MFA"
+  }
+}
+
+run "group2_can_self_manage_mfa_with_any_device_name" {
+  command = apply
+  assert {
+    condition = length([
+      for st in jsondecode(aws_iam_group_policy.group2_self_service.policy).Statement : st
+      if st.Sid == "ManageVirtualMfaDevices" && toset(flatten([st.Action])) == toset(["iam:CreateVirtualMFADevice", "iam:DeleteVirtualMFADevice"]) && st.Resource == "arn:aws:iam::000000000000:mfa/*"
+    ]) == 1
+    error_message = "the console asks for a free-form device name, so the MFA device ARN must be mfa/*"
+  }
+  assert {
+    condition = length([
+      for st in jsondecode(aws_iam_group_policy.group2_self_service.policy).Statement : st
+      if st.Sid == "ManageOwnMfa" && contains(flatten([st.Action]), "iam:DeactivateMFADevice") && contains(flatten([st.Action]), "iam:GetMFADevice")
+    ]) == 1
+    error_message = "users must be able to deactivate and read their own MFA device"
+  }
+  assert {
+    condition     = contains(jsondecode(aws_iam_group_policy.group2_mfa.policy).Statement[0].NotAction, "iam:GetMFADevice") && contains(jsondecode(aws_iam_group_policy.group2_mfa.policy).Statement[0].NotAction, "iam:DeleteVirtualMFADevice")
+    error_message = "the deny-without-MFA policy must leave MFA setup and clean-up reachable"
   }
 }
 

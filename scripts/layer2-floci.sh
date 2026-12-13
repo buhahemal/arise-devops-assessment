@@ -38,8 +38,8 @@ echo "--- lock item in DynamoDB while the first apply waits at its prompt:" | te
 awsl dynamodb scan --table-name arise-demo-tflock --query 'Items[].LockID.S' | tee -a "../../$OUT/lock-contention.txt"
 echo "--- second apply (-lock-timeout=0):" | tee -a "../../$OUT/lock-contention.txt"
 set +e
-terraform apply -input=false -auto-approve -lock-timeout=0 -var note=second 2>&1 | strip | tee -a "../../$OUT/lock-contention.txt" | head -20
+terraform apply -input=false -auto-approve -lock-timeout=0 -var note=second 2>&1 | strip | sed "s/Who: .*/Who:       <redacted user@host>/" | tee -a "../../$OUT/lock-contention.txt" | head -20
 set -e
 kill $HOLDER 2>/dev/null || true; wait $HOLDER 2>/dev/null || true
-echo "--- lock released after the first apply ended:" | tee -a "../../$OUT/lock-contention.txt"
+echo "--- lock released after the first apply ended (only the state checksum item remains, no lock item):" | tee -a "../../$OUT/lock-contention.txt"
 awsl dynamodb scan --table-name arise-demo-tflock --query 'Items[].LockID.S' | tee -a "../../$OUT/lock-contention.txt"

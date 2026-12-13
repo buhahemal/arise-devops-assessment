@@ -75,6 +75,8 @@ resource "aws_iam_group_policy" "group1_assume_roleB" {
 }
 
 # group2 (console + CLI): manage own credentials and MFA, and step into roleA when needed.
+# MFA statements follow AWS's "manage your own MFA" pattern: the console asks the user for a free-form
+# device name, so creating/deleting a virtual device must be allowed on mfa/*, not only mfa/<username>.
 resource "aws_iam_group_policy" "group2_self_service" {
   # checkov:skip=CKV_AWS_286:Self-service is limited to the caller's own user and MFA device via ${aws:username}.
   # checkov:skip=CKV_AWS_287:Own-access-key management is intentional so group2 users can use the CLI.
@@ -88,13 +90,25 @@ resource "aws_iam_group_policy" "group2_self_service" {
     Version = "2012-10-17"
     Statement = [
       {
-        Sid      = "ManageOwnCredentialsAndMfa"
+        Sid      = "ManageOwnCredentials"
         Effect   = "Allow"
-        Action   = ["iam:ChangePassword", "iam:GetUser", "iam:CreateAccessKey", "iam:DeleteAccessKey", "iam:ListAccessKeys", "iam:UpdateAccessKey", "iam:CreateVirtualMFADevice", "iam:EnableMFADevice", "iam:ListMFADevices", "iam:ResyncMFADevice"]
-        Resource = ["${local.account_a_arn}:user/$${aws:username}", "${local.account_a_arn}:mfa/$${aws:username}"]
+        Action   = ["iam:ChangePassword", "iam:GetUser", "iam:CreateAccessKey", "iam:DeleteAccessKey", "iam:ListAccessKeys", "iam:UpdateAccessKey"]
+        Resource = "${local.account_a_arn}:user/$${aws:username}"
       },
       {
-        Sid      = "ListMfaDevices"
+        Sid      = "ManageVirtualMfaDevices"
+        Effect   = "Allow"
+        Action   = ["iam:CreateVirtualMFADevice", "iam:DeleteVirtualMFADevice"]
+        Resource = "${local.account_a_arn}:mfa/*"
+      },
+      {
+        Sid      = "ManageOwnMfa"
+        Effect   = "Allow"
+        Action   = ["iam:EnableMFADevice", "iam:DeactivateMFADevice", "iam:ResyncMFADevice", "iam:GetMFADevice", "iam:ListMFADevices"]
+        Resource = "${local.account_a_arn}:user/$${aws:username}"
+      },
+      {
+        Sid      = "ListVirtualMfaDevices"
         Effect   = "Allow"
         Action   = ["iam:ListVirtualMFADevices"]
         Resource = "*"
@@ -109,7 +123,7 @@ resource "aws_iam_group_policy" "group2_self_service" {
   })
 }
 
-# Deny everything except MFA setup until the user has signed in with MFA.
+# Deny everything except MFA setup and clean-up until the user has signed in with MFA.
 resource "aws_iam_group_policy" "group2_mfa" {
   name  = "deny-without-mfa"
   group = aws_iam_group.group2.name
@@ -119,8 +133,9 @@ resource "aws_iam_group_policy" "group2_mfa" {
       Sid    = "DenyAllExceptMfaSetupWithoutMfa"
       Effect = "Deny"
       NotAction = [
-        "iam:ChangePassword", "iam:GetUser", "iam:CreateVirtualMFADevice", "iam:EnableMFADevice",
-        "iam:ListMFADevices", "iam:ListVirtualMFADevices", "iam:ResyncMFADevice", "sts:GetSessionToken"
+        "iam:ChangePassword", "iam:GetUser", "iam:CreateVirtualMFADevice", "iam:DeleteVirtualMFADevice",
+        "iam:EnableMFADevice", "iam:GetMFADevice", "iam:ListMFADevices", "iam:ListVirtualMFADevices",
+        "iam:ResyncMFADevice", "sts:GetSessionToken"
       ]
       Resource  = "*"
       Condition = { BoolIfExists = { "aws:MultiFactorAuthPresent" = "false" } }
