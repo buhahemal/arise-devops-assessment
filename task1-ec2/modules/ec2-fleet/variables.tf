@@ -14,6 +14,22 @@ variable "instances" {
     error_message = "Exactly 5 instances are required."
   }
   validation {
+    condition     = length(distinct([for v in values(var.instances) : v.instance_type])) == length(var.instances)
+    error_message = "Every instance must use a different instance_type."
+  }
+  validation {
+    condition     = length(distinct([for v in values(var.instances) : v.root_volume_type])) == length(var.instances)
+    error_message = "Every instance must use a different root_volume_type (gp2, gp3, io1, io2, standard)."
+  }
+  validation {
+    condition     = length(distinct([for v in values(var.instances) : v.root_volume_size])) == length(var.instances)
+    error_message = "Every instance must use a different root_volume_size."
+  }
+  validation {
+    condition     = length(distinct([for v in values(var.instances) : v.public_key])) == length(var.instances)
+    error_message = "Every instance must use a different key pair (public_key)."
+  }
+  validation {
     condition     = anytrue([for v in values(var.instances) : contains(["io1", "io2"], v.root_volume_type)])
     error_message = "At least one instance must use an io1 or io2 root volume."
   }

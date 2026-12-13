@@ -30,14 +30,18 @@ tests/fleet.tftest.hcl... in progress
   run "one_protected_four_standard"... pass
   run "five_distinct_key_pairs"... pass
   run "io2_volume_used"... pass
+  run "all_four_attributes_differ_in_the_sample_fleet"... pass
   run "rejects_four_instances"... pass
-  run "rejects_no_io_volume"... pass
+  run "rejects_duplicate_volume_type"... pass
+  run "rejects_duplicate_instance_type"... pass
+  run "rejects_duplicate_volume_size"... pass
+  run "rejects_io1_without_iops"... pass
   run "rejects_io2_without_iops"... pass
   run "rejects_no_protected_instance"... pass
 tests/fleet.tftest.hcl... tearing down
 tests/fleet.tftest.hcl... pass
 
-Success! 9 passed, 0 failed.
+Success! 13 passed, 0 failed.
 == test task2-backend/bootstrap
 tests/bootstrap.tftest.hcl... in progress
   run "lock_table_shape"... pass

@@ -6,7 +6,7 @@ Status key used below: **offline** = `terraform test` with mocked AWS plus `vali
 
 ## Task 1: multi-instance EC2
 
-One variable, `instances`, a map of name to settings (type, root volume type and size, public key, optional `iops`, optional `protected`). Instances, key pairs and tags all come from that one map with `for_each`; there are no per-instance resource blocks. The five I used: `web-01` t3.micro/gp3, `app-01` t3.small/gp3, `cache-01` r5.large/gp3, `worker-01` c5.large/gp2, `db-01` m5.large/**io2** with 3000 iops. Every instance gets `Name`, `Environment` and `Owner` tags and its own key pair, created from a public key, so no private key ever lands in state.
+One variable, `instances`, a map of name to settings (type, root volume type and size, public key, optional `iops`, optional `protected`). Instances, key pairs and tags all come from that one map with `for_each`; there are no per-instance resource blocks. The five I used, each with a different instance type, root volume type, root volume size and key pair: `web-01` t3.micro/gp3/20 GB, `app-01` t3.small/gp2/30 GB, `cache-01` r5.large/io1/50 GB (2000 iops), `worker-01` c5.large/standard/40 GB, `db-01` m5.large/**io2**/100 GB (3000 iops). The assignment says each instance differs, so the module enforces it: validation rejects duplicate instance types, volume types, sizes or public keys. Every instance gets `Name`, `Environment` and `Owner` tags and its own key pair, created from a public key, so no private key ever lands in state.
 
 **Which instance is protected, and why: `db-01`.** It is the stateful one (database host on provisioned-IOPS storage). Losing or replacing it costs data and a long rebuild, while the other four are stateless and can be recreated from the same code. So `db-01` has `lifecycle { prevent_destroy = true }`.
 
@@ -14,9 +14,9 @@ One variable, `instances`, a map of name to settings (type, root volume type and
 
 **Caveat I want to be upfront about.** Flipping `protected` on an existing instance moves it between the two resource blocks, which Terraform plans as destroy plus create, and `prevent_destroy` will (correctly) refuse it. The fix is a `moved` block or `terraform state mv`. I designed for this but haven't exercised it on real AWS yet.
 
-Other choices: IMDSv2 required, encrypted root volumes, detailed monitoring and EBS-optimized on (these came from checkov). The variable has validation blocks: exactly 5 instances, at least one io1/io2 volume, `iops` required for io1/io2, at least one protected instance.
+Other choices: IMDSv2 required, encrypted root volumes, detailed monitoring and EBS-optimized on (these came from checkov). The variable has validation blocks: exactly 5 instances, all four attributes distinct, at least one io1/io2 volume (implied by five distinct root types, since only gp2, gp3, io1, io2 and standard can be root volumes), `iops` required for io1/io2, at least one protected instance. The magnetic `standard` type is the least common choice; I'll confirm on real AWS that it launches on the chosen instance family.
 Outputs: `instance_ids` (name to ID) and `private_ips` (name to private IP).
-Proof: offline (9 module tests, plan shows 10 resources). Not applied on floci (Floci runs EC2 as real Docker containers and needs the Docker socket; I didn't grant that). aws: not yet.
+Proof: offline (13 module tests, plan shows 10 resources). Not applied on floci (Floci runs EC2 as real Docker containers and needs the Docker socket; I didn't grant that). aws: not yet.
 
 ## Task 2: remote state and locking
 
