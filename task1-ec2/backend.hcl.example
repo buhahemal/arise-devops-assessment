@@ -1,0 +1,7 @@
+# Real AWS. Copy to backend.hcl (git-ignored) and fill in your bucket name.
+bucket         = "CHANGE-ME-tfstate"
+key            = "task1/terraform.tfstate"
+region         = "ap-south-1"
+dynamodb_table = "CHANGE-ME-tflock"
+encrypt        = true
+profile        = "arise-a"
